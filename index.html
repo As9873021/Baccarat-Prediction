@@ -49,15 +49,27 @@
 </div>
 
 <script>
-  // ★★★★★ 這裡換成你的 firebaseConfig 設定！ ★★★★★
-  const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_AUTHDOMAIN",
-    projectId: "YOUR_PROJECTID",
-    storageBucket: "YOUR_STORAGEBUCKET",
-    messagingSenderId: "YOUR_MESSAGINGSENDERID",
-    appId: "YOUR_APPID"
-  };
+  // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyA9v1g9O1fMD4_9hCqp9Yte4Oan83ImCMU",
+  authDomain: "baccarat-32df0.firebaseapp.com",
+  projectId: "baccarat-32df0",
+  storageBucket: "baccarat-32df0.firebasestorage.app",
+  messagingSenderId: "450087484940",
+  appId: "1:450087484940:web:c580488cd48bf35fe6f829",
+  measurementId: "G-L7JQKMPZ69"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
 
   firebase.initializeApp(firebaseConfig);
   const auth = firebase.auth();
