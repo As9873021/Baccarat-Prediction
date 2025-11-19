@@ -2,395 +2,207 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8" />
-  <title>百家樂智能路單模擬器（登入＋現代主題版）</title>
-  <style>
-    body {
-      background: #232234;
-      color: #ededed;
-      font-family: 'Inter', '微軟正黑體', Arial, Helvetica, sans-serif;
-      margin: 0;
-    }
-    main {
-      display: flex;
-      height: 100vh;
-      gap: 0;
-    }
-    #left-panel {
-      flex: 1 1 0;
-      padding: 20px 14px 5px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .section-card {
-      background: rgba(30,30,40,0.96);
-      border-radius: 16px;
-      box-shadow: 0 0 12px rgb(70 70 120 / 14%);
-      padding: 20px;
-      margin-bottom: 0px;
-      border: 1.5px solid #292853;
-      min-height: 145px;
-    }
-    #big-road { min-height:320px;margin-bottom:0;}
-    .road-label { font-size:1em; color:#9fa8bd; letter-spacing:1.5px; margin-bottom:9px; }
-    .grid-road {
-      display: grid;
-      grid-template-rows: repeat(6, 34px);
-      grid-template-columns: repeat(20, 34px);
-      gap: 2px;
-    }
-    .road-cell {
-      border: 1px solid #35355c;
-      background: rgba(60,60,90,0.73);
-      height: 34px;
-      width: 34px;
-      border-radius: 9px;
-      text-align: center;
-      vertical-align: middle;
-      position: relative;
-    }
-    .banker { border-radius: 50%; background: #e74c3c; width: 28px; height: 28px; margin: auto;}
-    .player { border-radius: 50%; background: #3498db; width: 28px; height: 28px; margin: auto;}
-    .tie-center { background: #2ecc71; border-radius: 50%; width: 19px; height: 19px; position: absolute; left: 7px; top:7px; display:flex; align-items:center; justify-content:center; color: #fff; font-size:0.9em;}
-    #sub-roads {
-      display: flex; gap:10px; margin-top:8px;
-    }
-    .sub-road-card { flex:1 }
-    .dian { border-radius: 50%; width: 14px; height: 14px; margin:auto;}
-    .red { background: #ff5e5e;}
-    .blue { background: #4aa8ff;}
-    #right-panel {
-      width: 370px;
-      background: linear-gradient(145deg, #262548, #232141 58%);
-      box-shadow: -2px 0 16px #211f35;
-      display: flex;
-      flex-direction: column;
-      padding: 28px 18px;
-    }
-    #stats-box, #betAdvice, #roadTypeTip, #expiry-countdown, .status-alert {
-      background:rgba(35,32,48,0.98); border-radius:12px; box-shadow:0 0 7px #23225349; padding:16px; margin-bottom:10px; text-align:center; font-size:1.04em;
-    }
-    .btn-group { display: flex; gap:12px; margin:12px 0 30px 0;}
-    button {
-      padding: 12px 30px;
-      font-size: 1.2em;
-      border-radius: 8px;
-      border: none;
-      background: linear-gradient(90deg,#4442b3 70%,#37a9e6 100%);
-      color: #eee;
-      box-shadow: 0 2px 12px #232eb3af;
-      cursor: pointer;
-      transition: background 0.2s, box-shadow 0.2s;
-      outline:none;
-    }
-    button:hover { background: linear-gradient(90deg,#37a9e6 70%,#4442b3 100%);}
-    .status-alert { color: #ee7171; font-weight: bold;}
-    #login-page {
-      max-width:400px;margin:48px auto 0 auto; background:rgba(40,40,60,0.95);padding:28px 20px;border-radius:16px;box-shadow:0 0 18px #251f37a0;
-    }
-    input[type=email], input[type=password] {
-      display:block; margin:14px auto 18px auto; width:80%; padding:12px; font-size:1.14em; border-radius:7px; border:1.5px solid #373757; background:#252245; color:#eee;
-    }
-    #expired-msg {color:#f39c12; font-weight:bold; text-align:center; margin:18px 0;}
-    h2 {text-align:center;letter-spacing:1px;}
-    label {font-size:1.03em;color:#bbb;}
-  </style>
-</head>
-<body>
-  <div id="login-page">
-    <h2>會員登入</h2>
-    <label for="email">Email</label>
-    <input type="email" id="email" placeholder="Email" autocomplete="username">
-    <label for="password">密碼</label>
-    <input type="password" id="password" placeholder="密碼" autocomplete="current-password">
-    <button onclick="login()">登入</button>
-    <div id="login-error" class="status-alert"></div>
-    <div id="expired-msg" style="display:none"></div>
-  </div>
-  <main id="main-panel" style="display:none;">
-    <div id="left-panel">
-      <div id="big-road" class="section-card">
-        <div class="road-label">BIG ROAD</div>
-        <div id="roadmap"></div>
-      </div>
-      <div id="sub-roads">
-        <div class="sub-road-card section-card">
-          <div class="road-label">BIG EYE</div>
-          <div id="eyeRoad"></div>
-        </div>
-        <div class="sub-road-card section-card">
-          <div class="road-label">SMALL</div>
-          <div id="smallRoad"></div>
-        </div>
-        <div class="sub-road-card section-card">
-          <div class="road-label">COCKROACH</div>
-          <div id="cockRoad"></div>
-        </div>
-      </div>
-    </div>
-    <div id="right-panel">
-      <div id="expiry-countdown"></div>
-      <button onclick="logout()">登出</button>
-      <div class="btn-group">
-        <button onclick="addResult('閒')">閒</button>
-        <button onclick="addResult('和')">和</button>
-        <button onclick="addResult('莊')">莊</button>
-        <button onclick="reset()">重設</button>
-      </div>
-      <div id="stats-box"></div>
-      <div id="betAdvice"></div>
-      <div id="roadTypeTip"></div>
-      <div id="status-msg" class="status-alert"></div>
-    </div>
-  </main>
+  <title>AI百家樂預測系統</title>
+  <!-- Firebase JS SDK -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
-  <script>
-    // 你的 firebaseConfig 設置
-    const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_AUTHDOMAIN",
-      projectId: "YOUR_PROJECTID",
-      storageBucket: "YOUR_STORAGEBUCKET",
-      messagingSenderId: "YOUR_MESSAGINGSENDERID",
-      appId: "YOUR_APPID"
-    };
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
-    let expiryInterval = null;
+  <style>
+    body { background:#191919; color:#eee; font-family:"微軟正黑體", Arial; padding:16px; max-width:480px; margin:auto;}
+    h2, p {text-align:center;}
+    input {display:block; margin:10px auto; width:80%; padding:8px; font-size:1.1em; border-radius:6px; border:none; }
+    button {width:85%; padding:10px; font-size:1.15em; margin:auto; display:block; border-radius:6px; background:#3498db; border:none; color:#fff; cursor:pointer;}
+    button:hover {background:#2980b9;}
+    .error {color:#e74c3c; text-align:center; margin-top:10px;}
+    .expired {color:#f39c12; font-weight:bold; text-align:center; margin: 8px 0;}
+    #simulator { display:none;}
+    #ai-result {color:#f7c548; text-align:center; font-size:1.2em;margin-bottom:14px;}
+    #expiry-countdown {color:#f7c548; font-weight:bold; text-align:center; margin:10px 0;}
+    table {border-collapse:collapse; margin:0 auto;}
+    td {width:32px; height:32px; border:1px solid #333; position:relative; text-align:center; vertical-align:middle;}
+    .banker {border-radius:50%; background:#e74c3c; width:28px; height:28px; margin:auto;}
+    .player {border-radius:50%; background:#3498db; width:28px; height:28px; margin:auto;}
+    .tie-line {position:absolute; left:7px; top:13px; width:20px; height:5px;}
+    .tie-line svg {width:20px; height:5px;}
+    .tie-line path {stroke:#2ecc71; stroke-width:3.2;}
+  </style>
+</head>
+<body>
 
-    // ------------------ 登入/會員邏輯 ------------------
-    async function login() {
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value.trim();
-      document.getElementById('login-error').innerText = '';
-      document.getElementById('expired-msg').style.display = 'none';
-      try {
-        const userCredential = await auth.signInWithEmailAndPassword(email, password);
-        const uid = userCredential.user.uid;
-        const doc = await db.collection('users').doc(uid).get();
-        if (!doc.exists) {
-          await auth.signOut();
-          showError('找不到會員資料');
-          return;
-        }
+<div id="login-page">
+  <h2>AI百家樂預測系統登入</h2>
+  <input type="email" id="email" placeholder="Email" autocomplete="username">
+  <input type="password" id="password" placeholder="密碼" autocomplete="current-password">
+  <button onclick="login()">登入</button>
+  <div id="login-error" class="error"></div>
+</div>
+
+<div id="expired-msg" class="expired" style="display:none;"></div>
+
+<div id="simulator">
+  <h2>AI百家樂預測</h2>
+  <div id="expiry-countdown"></div>
+  <button onclick="logout()">登出</button>
+  <button onclick="aiPredict()">AI預測</button>
+  <div id="ai-result"></div>
+  <div id="roadmap"></div>
+</div>
+
+<script>
+  // ★★★★★ 這裡換成你的 firebaseConfig 設定！ ★★★★★
+  const firebaseConfig = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_AUTHDOMAIN",
+    projectId: "YOUR_PROJECTID",
+    storageBucket: "YOUR_STORAGEBUCKET",
+    messagingSenderId: "YOUR_MESSAGINGSENDERID",
+    appId: "YOUR_APPID"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  let expiryInterval= null;
+
+  async function login() {
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value.trim();
+    document.getElementById('login-error').innerText = '';
+    try {
+      const userCredential = await auth.signInWithEmailAndPassword(email, password);
+      const uid = userCredential.user.uid;
+      const doc = await db.collection('users').doc(uid).get();
+      if(!doc.exists){
+        await auth.signOut();
+        showError('找不到會員資料');
+        return;
+      }
+      const expiryTimestamp = doc.data().expiryDate;
+      if(!expiryTimestamp){
+        await auth.signOut();
+        showError('未設定預測功能期限');
+        return;
+      }
+      const expiryDate = expiryTimestamp.toDate();
+      const now = new Date();
+      if(now > expiryDate){
+        await auth.signOut();
+        showExpired();
+        return;
+      }
+      showSimulator();
+      startExpiryCountdown(expiryDate);
+      renderDummyRoadmap();
+    }catch(err){
+      showError('登入失敗: '+err.message);
+    }
+  }
+
+  function showError(msg){document.getElementById('login-error').innerText = msg;}
+  function showExpired(){
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('expired-msg').style.display = 'block';
+    document.getElementById('expired-msg').innerText = 'AI百家樂預測功能期限已過期，請聯絡管理員。';
+    document.getElementById('simulator').style.display = 'none';
+  }
+  function showSimulator(){
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('expired-msg').style.display = 'none';
+    document.getElementById('simulator').style.display = 'block';
+  }
+  function logout(){
+    auth.signOut();
+    if(expiryInterval) clearInterval(expiryInterval);
+    document.getElementById('login-page').style.display = 'block';
+    document.getElementById('expired-msg').style.display = 'none';
+    document.getElementById('simulator').style.display = 'none';
+  }
+  auth.onAuthStateChanged(async user=>{
+    if(user){
+      const doc = await db.collection('users').doc(user.uid).get();
+      if(doc.exists){
         const expiryTimestamp = doc.data().expiryDate;
-        if (!expiryTimestamp) {
-          await auth.signOut();
-          showError('未設定會員期限');
+        if(!expiryTimestamp){
+          logout();
           return;
         }
         const expiryDate = expiryTimestamp.toDate();
-        if (new Date() > expiryDate) {
-          await auth.signOut();
+        const now = new Date();
+        if(now > expiryDate){
+          logout();
           showExpired();
           return;
         }
         showSimulator();
         startExpiryCountdown(expiryDate);
-        reset();
-      } catch (err) {
-        showError('登入失敗: ' + err.message);
-      }
-    }
-
-    function showError(msg) {
-      document.getElementById('login-error').innerText = msg;
-    }
-    function showExpired() {
-      document.getElementById('expired-msg').style.display = 'block';
-      document.getElementById('expired-msg').innerText = '會員期限已過期，請聯絡管理員續期。';
-    }
-    function showSimulator() {
-      document.getElementById('login-page').style.display = 'none';
-      document.getElementById('main-panel').style.display = 'flex';
-      document.getElementById('status-msg').innerText = '';
-    }
-    function logout() {
-      auth.signOut();
-      if (expiryInterval) clearInterval(expiryInterval);
-      document.getElementById('login-page').style.display = 'block';
-      document.getElementById('main-panel').style.display = 'none';
-      reset();
-    }
-    auth.onAuthStateChanged(async user => {
-      if (user) {
-        const doc = await db.collection('users').doc(user.uid).get();
-        if (doc.exists) {
-          const expiryTimestamp = doc.data().expiryDate;
-          if (!expiryTimestamp) { logout(); return; }
-          const expiryDate = expiryTimestamp.toDate();
-          if (new Date() > expiryDate) { logout(); showExpired(); return; }
-          showSimulator();
-          startExpiryCountdown(expiryDate);
-        } else {
-          logout();
-        }
-      } else {
+        renderDummyRoadmap();
+      }else{
         logout();
       }
-    });
-    function startExpiryCountdown(expiryDate) {
-      const countdownEl = document.getElementById('expiry-countdown');
-      if (expiryInterval) clearInterval(expiryInterval);
-      expiryInterval = setInterval(() => {
-        const now = new Date();
-        let diff = expiryDate.getTime() - now.getTime();
-        if (diff <= 0) {
-          clearInterval(expiryInterval);
-          countdownEl.innerText = '會員期限已過期，請聯絡管理員續期。';
-          document.getElementById('status-msg').innerText = '會員期限已過期，無法使用模擬器功能！';
-          logout();
-          return;
-        }
-        const days = Math.floor(diff / 1000 / 60 / 60 / 24);
-        diff -= days * 24 * 60 * 60 * 1000;
-        const hours = Math.floor(diff / 1000 / 60 / 60);
-        diff -= hours * 60 * 60 * 1000;
-        const minutes = Math.floor(diff / 1000 / 60);
-        diff -= minutes * 60 * 1000;
-        const seconds = Math.floor(diff / 1000);
-        countdownEl.innerText = `會員剩餘使用時間：${days}日 ${hours}時 ${minutes}分 ${seconds}秒`;
-      }, 1000);
-    }
-    // ------------------ 路單模擬器核心 ------------------
-    let results = [];
-    function addResult(res) {
-      results.push(res);
-      renderRoad();
-      renderStats();
-      renderBetAdvice();
-      detectRoadType();
-    }
-    function reset() {
-      results = [];
-      document.getElementById('roadmap').innerHTML = '';
-      document.getElementById('eyeRoad').innerHTML = '';
-      document.getElementById('smallRoad').innerHTML = '';
-      document.getElementById('cockRoad').innerHTML = '';
-      document.getElementById('stats-box').innerHTML = '';
-      document.getElementById('betAdvice').innerHTML = '';
-      document.getElementById('roadTypeTip').innerHTML = '';
-      document.getElementById('status-msg').innerText = '';
-    }
-    // 大路，和局疊加中央綠圓並顯示數字
-    function renderRoad() {
-      const rows = 6, cols = 20;
-      let grid = Array.from({length:rows}, () => Array(cols).fill(''));
-      let ties = Array.from({length:rows}, () => Array(cols).fill(0));
-      let col=0, row=0;
-      let last='', startRow=0;
-      results.forEach((res, idx) => {
-        if(res === '和') {
-          let markCol=col, markRow=row;
-          if(last==='') return;
-          if(row===0){
-            markCol=col-1;
-            for(let pr=rows-1;pr>=0;pr--){
-              if(grid[pr][markCol]!=='') {markRow=pr;break;}
-            }
-          } else { markRow=row-1; markCol=col;}
-          if(markRow>=0 && markCol>=0 && markCol<cols && markRow<rows){
-            ties[markRow][markCol]++;
-          }
-          return;
-        }
-        if(res !== last){ col++; row=0; startRow=0;}
-        else{ row++;}
-        if(row>=rows){col++;row=startRow;}
-        if(col<cols){grid[row][col]=res;}
-        if(row===0) startRow++;
-        last=res;
-      });
-      // grid render
-      let html='<div class="grid-road">';
-      for(let r=0;r<rows;r++){
-        for(let c=0;c<cols;c++){
-          let val=grid[r][c], tieCount=ties[r][c];
-          html+=`<div class="road-cell">`;
-          if(val==='莊') html+='<div class="banker"></div>';
-          else if(val==='閒') html+='<div class="player"></div>';
-          if(tieCount>0){ html+=`<div class="tie-center">${tieCount>1?tieCount:''}</div>`;}
-          html+='</div>';
-        }
-      }
-      html+='</div>';
-      document.getElementById('roadmap').innerHTML=html;
-      renderSubRoad('eyeRoad',2);
-      renderSubRoad('smallRoad',3);
-      renderSubRoad('cockRoad',4);
-    }
-    function renderSubRoad(domId, offset){
-      const rows=6;
-      let dots=[];
-      for(let i=offset;i<results.length;i++){
-        if(results[i]==='和') continue;
-        dots.push(results[i]===results[i-offset]?'red':'blue');
-      }
-      let html='<div style="display:grid;grid-template-rows:repeat(6,14px);grid-template-columns:repeat(20,14px);gap:1px;">';
-      let rowCount=0;
-      dots.forEach(dot=>{
-        if(rowCount>=rows){html+='</div><div style="display:grid;grid-template-rows:repeat(6,14px);grid-template-columns:repeat(20,14px);gap:1px;">';rowCount=0;}
-        html+=`<div class="dian ${dot}"></div>`;
-        rowCount++;
-      });
-      html+='</div>';
-      document.getElementById(domId).innerHTML=html;
-    }
-    function renderStats() {
-      let banker=results.filter(x=>x==='莊').length;
-      let player=results.filter(x=>x==='閒').length;
-      let tie=results.filter(x=>x==='和').length;
-      let total=results.length;
-      document.getElementById('stats-box').innerHTML=`莊：${banker}　閒：${player}　和：${tie}　總局：${total}`;
-    }
-    function renderBetAdvice(){
-      let banker=results.filter(x=>x==='莊').length;
-      let player=results.filter(x=>x==='閒').length;
-      let total=results.filter(x=>x!=='和').length;
-      if(total===0){
-        document.getElementById('betAdvice').innerText='下注建議：資料不足'; return;
-      }
-      let bankerRatio=(banker/total)*100;
-      let playerRatio=(player/total)*100;
-      let advice=`建議下注 → 莊 ${bankerRatio.toFixed(1)}%　閒 ${playerRatio.toFixed(1)}%`;
-      document.getElementById('betAdvice').innerText=advice;
-    }
-    function detectRoadType(){
-      let arr=results.filter(r=>r==='莊'||r==='閒');
-      let n=arr.length;
-      if(n<4){document.getElementById('roadTypeTip').innerText='';return;}
-      let tip=[];
-      let streak=1, last=arr[n-1];
-      for(let i=n-2;i>=0;i--){if(arr[i]===last) streak++;else break;}
-      if(streak>=3) tip.push(`長龍：${last}${streak}連`);
-      if(streak>=3 && arr[n-2]===last && arr[n-1]!==last) tip.push('（剛斷龍）');
-      let singleJump=true;
-      for(let i=n-4;i<n;i++){if(arr[i]===arr[i-1]) {singleJump=false;break;}}
-      if(singleJump) tip.push('單跳');
-      let doubleJump=true;
-      if(n>=6){
-        for(let i=n-6;i<n;i+=2){
-          if(arr[i]!==arr[i+1]){doubleJump=false;break;}
-          if(i+2<n && arr[i]===arr[i+2]){doubleJump=false;break;}
-        }
-      }else{doubleJump=false;}
-      if(doubleJump) tip.push('雙跳');
-      let oneHallTwoRoom=true;
-      if(n>=6){
-        for(let i=n-6;i<n;i+=3){
-          if(!(arr[i]!==arr[i+1]&&arr[i+1]===arr[i+2])){oneHallTwoRoom=false;break;}
-        }
-      }else{oneHallTwoRoom=false;}
-      if(oneHallTwoRoom) tip.push('一廳兩房');
-      document.getElementById('roadTypeTip').innerText=tip.length? '目前路型：'+tip.join(' ｜ '):'';
-    }
-    // 頁面初始化
-    window.onload = function() {
+    }else{
       logout();
     }
-  </script>
+  });
+
+  function startExpiryCountdown(expiryDate){
+    const countdownEl = document.getElementById('expiry-countdown');
+    if(expiryInterval) clearInterval(expiryInterval);
+    expiryInterval = setInterval(()=>{
+      const now = new Date();
+      let diff = expiryDate.getTime() - now.getTime();
+      if(diff <= 0){
+        clearInterval(expiryInterval);
+        countdownEl.innerText = 'AI百家樂預測功能期限已結束，請聯絡管理員。';
+        logout();
+        return;
+      }
+      const days = Math.floor(diff/1000/60/60/24);
+      diff -= days*24*60*60*1000;
+      const hours = Math.floor(diff/1000/60/60);
+      diff -= hours*60*60*1000;
+      const minutes = Math.floor(diff/1000/60);
+      diff -= minutes*60*1000;
+      const seconds = Math.floor(diff/1000);
+      countdownEl.innerText = `預測功能剩餘時間：${days}日 ${hours}時 ${minutes}分 ${seconds}秒`;
+    },1000);
+  }
+
+  // AI預測功能（目前隨機回傳，可改串AI預測API）
+  function aiPredict() {
+    const arr = ["莊", "閒", "和"];
+    const result = arr[Math.floor(Math.random()*3)];
+    document.getElementById('ai-result').innerText = "AI預測本局： " + result;
+  }
+
+  // 保留路單展示區
+  function renderDummyRoadmap(){
+    const roadmapEl = document.getElementById('roadmap');
+    const rows = 6, cols = 20;
+    let html = '<table>';
+    let data = [
+      [{val:'莊',tie:1},{val:'閒',tie:0},{val:'閒',tie:0}],
+      [{val:'莊',tie:0},{val:'閒',tie:0},{val:'莊',tie:0}],
+      [{val:'閒',tie:0},{val:'莊',tie:0},{val:'閒',tie:0}],
+    ];
+    for(let r=0;r<rows;r++){
+      html+='<tr>';
+      for(let c=0;c<cols;c++){
+        let cell = data[r] && data[r][c]? data[r][c]: {val:'',tie:0};
+        html += '<td style="position:relative;">';
+        if(cell.val==='莊') html += '<div class="banker"></div>';
+        else if(cell.val==='閒') html += '<div class="player"></div>';
+        for(let k=0;k<cell.tie;k++){
+          html += '<div class="tie-line"><svg><path d="M1 4 L20 1"/></svg></div>';
+        }
+        html += '</td>';
+      }
+      html+='</tr>';
+    }
+    html+='</table>';
+    roadmapEl.innerHTML = html;
+  }
+</script>
+
 </body>
 </html>
