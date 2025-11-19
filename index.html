@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<title>百家樂智能路單模擬器（綠圓和局標記版）</title>
+<style>
+  body { background:#0b0b0b; color:#eee; font-family:"微軟正黑體", Arial; margin:0; padding:16px; max-width:480px; margin:auto;}
+  h2 { text-align:center; margin-bottom:8px;}
+  .btn-group { text-align:center; margin-bottom:16px;}
+  button { font-size:1.2em; margin:0 5px 10px; padding:8px 24px; border:none; border-radius:6px; cursor:pointer;}
+  .btn-banker { background:#e74c3c; color:#fff;}
+  .btn-player { background:#3498db; color:#fff;}
+  .btn-tie { background:#2ecc71; color:#fff;}
+  .btn-reset { background:#555; color:#ddd;}
+  .section { background:#121212; border-radius:10px; padding:12px 16px; margin-bottom:18px; box-shadow:0 0 6px rgb(50 50 50/0.7);}
+  .title { font-weight:bold; margin-bottom:8px; color:#fdbf2d;}
+  table { border-collapse:collapse; margin:0 auto;}
+  td, th { width:32px; height:32px; border:1px solid #333; text-align:center; vertical-align:middle; position:relative;}
+  .banker { border-radius:50%; background:#e74c3c; width:28px; height:28px; margin:auto;}
+  .player { border-radius:50%; background:#3498db; width:28px; height:28px; margin:auto;}
+  .tie-center { background:#2ecc71; border-radius:50%; width:18px; height:18px; position:absolute; left:7px; top:7px; display:flex; align-items:center; justify-content:center; font-size:1em; color:#fff; font-weight:bold;}
+  .dian { border-radius:50%; width:14px; height:14px; margin:auto;}
+  .red { background:#ff5e5e;}
+  .blue { background:#4aa8ff;}
+  #roadTypeTip { font-weight:bold; font-size:1.15em; color:#f7d840; margin-top:8px; text-align:center; min-height:24px;}
+  #stats, #betAdvice { font-size:1.05em; text-align:center;}
+</style>
+</head>
+<body>
+<h2>百家樂智能路單模擬器（綠圓和局標記版）</h2>
+<div class="btn-group">
+  <button class="btn-player" onclick="addResult('閒')">閒</button>
+  <button class="btn-tie" onclick="addResult('和')">和</button>
+  <button class="btn-banker" onclick="addResult('莊')">莊</button>
+  <button class="btn-reset" onclick="reset()">重設</button>
+</div>
+<div class="section">
+  <div class="title">大路</div>
+  <div id="roadmap"></div>
+</div>
+<div class="section" style="display:flex; justify-content:space-around;">
+  <div style="flex:1; text-align:center;">
+    <div class="title">大眼仔路</div>
+    <div id="eyeRoad"></div>
+  </div>
+  <div style="flex:1; text-align:center;">
+    <div class="title">小路</div>
+    <div id="smallRoad"></div>
+  </div>
+  <div style="flex:1; text-align:center;">
+    <div class="title">曱甴路</div>
+    <div id="cockRoad"></div>
+  </div>
+</div>
+<div class="section" id="roadTypeTip"></div>
+<div class="section" id="stats"></div>
+<div class="section" id="betAdvice"></div>
+<script>
+let results = [];
+function addResult(res) {
+  results.push(res);
+  renderRoad();
+  renderStats();
+  renderBetAdvice();
+  detectRoadType();
+}
+function reset() {
+  results = [];
+  document.getElementById('roadmap').innerHTML = '';
+  document.getElementById('eyeRoad').innerHTML = '';
+  document.getElementById('smallRoad').innerHTML = '';
+  document.getElementById('cockRoad').innerHTML = '';
+  document.getElementById('stats').innerHTML = '';
+  document.getElementById('betAdvice').innerHTML = '';
+  document.getElementById('roadTypeTip').innerHTML = '';
+}
+
+// 大路，和局疊加中央綠圓並顯示數字
+function renderRoad() {
+  const rows = 6, cols = 20;
+  let grid = Array.from({length:rows}, () => Array(cols).fill(''));
+  let ties = Array.from({length:rows}, () => Array(cols).fill(0));
+  let col=0, row=0;
+  let last='', startRow=0;
+  results.forEach((res, idx) => {
+    if(res === '和') {
+      let markCol=col, markRow=row;
+      if(last==='') return;
+      if(row===0){
+        markCol=col-1;
+        for(let pr=rows-1;pr>=0;pr--){
+          if(grid[pr][markCol]!=='') {markRow=pr;break;}
+        }
+      } else { markRow=row-1; markCol=col;}
+      if(markRow>=0 && markCol>=0 && markCol<cols && markRow<rows){
+        ties[markRow][markCol]++;
+      }
+      return;
+    }
+    if(res !== last){ col++; row=0; startRow=0;}
+    else{ row++;}
+    if(row>=rows){col++;row=startRow;}
+    if(col<cols){grid[row][col]=res;}
+    if(row===0) startRow++;
+    last=res;
+  });
+  let html='<table>';
+  for(let r=0;r<rows;r++){
+    html+='<tr>';
+    for(let c=0;c<cols;c++){
+      let val=grid[r][c], tieCount=ties[r][c];
+      html+=`<td style="position:relative;">`;
+      if(val==='莊') html+='<div class="banker"></div>';
+      else if(val==='閒') html+='<div class="player"></div>';
+      if(tieCount>0){ html+=`<div class="tie-center">${tieCount>1?tieCount:''}</div>`;}
+      html+='</td>';
+    }
+    html+='</tr>';
+  }
+  html+='</table>';
+  document.getElementById('roadmap').innerHTML=html;
+  renderSubRoad('eyeRoad',2);
+  renderSubRoad('smallRoad',3);
+  renderSubRoad('cockRoad',4);
+}
+
+// 下三路顯示
+function renderSubRoad(domId, offset){
+  const rows=6;
+  let dots=[];
+  for(let i=offset;i<results.length;i++){
+    if(results[i]==='和') continue;
+    dots.push(results[i]===results[i-offset]?'red':'blue');
+  }
+  let html='<table>';
+  let rowCount=0;
+  dots.forEach(dot=>{
+    if(rowCount>=rows){html+='</tr><tr>';rowCount=0;}
+    if(rowCount===0) html+='<tr>';
+    html+=`<td><div class="dian ${dot}"></div></td>`;
+    rowCount++;
+  });
+  if(rowCount>0) html+='</tr>';
+  html+='</table>';
+  document.getElementById(domId).innerHTML=html;
+}
+
+// 統計
+function renderStats() {
+  let banker=results.filter(x=>x==='莊').length;
+  let player=results.filter(x=>x==='閒').length;
+  let tie=results.filter(x=>x==='和').length;
+  let total=results.length;
+  document.getElementById('stats').innerHTML=`莊：${banker}　閒：${player}　和：${tie}　總局：${total}`;
+}
+
+// 下注建議％
+function renderBetAdvice(){
+  let banker=results.filter(x=>x==='莊').length;
+  let player=results.filter(x=>x==='閒').length;
+  let total=results.filter(x=>x!=='和').length;
+  if(total===0){
+    document.getElementById('betAdvice').innerText='下注建議：資料不足'; return;
+  }
+  let bankerRatio=(banker/total)*100;
+  let playerRatio=(player/total)*100;
+  let advice=`建議下注 → 莊 ${bankerRatio.toFixed(1)}%　閒 ${playerRatio.toFixed(1)}%`;
+  document.getElementById('betAdvice').innerText=advice;
+}
+
+// 路型偵測
+function detectRoadType(){
+  let arr=results.filter(r=>r==='莊'||r==='閒');
+  let n=arr.length;
+  if(n<4){document.getElementById('roadTypeTip').innerText='';return;}
+  let tip=[];
+  let streak=1, last=arr[n-1];
+  for(let i=n-2;i>=0;i--){if(arr[i]===last) streak++;else break;}
+  if(streak>=3) tip.push(`長龍：${last}${streak}連`);
+  if(streak>=3 && arr[n-2]===last && arr[n-1]!==last) tip.push('（剛斷龍）');
+  let singleJump=true;
+  for(let i=n-4;i<n;i++){if(arr[i]===arr[i-1]) {singleJump=false;break;}}
+  if(singleJump) tip.push('單跳');
+  let doubleJump=true;
+  if(n>=6){
+    for(let i=n-6;i<n;i+=2){
+      if(arr[i]!==arr[i+1]){doubleJump=false;break;}
+      if(i+2<n && arr[i]===arr[i+2]){doubleJump=false;break;}
+    }
+  }else{doubleJump=false;}
+  if(doubleJump) tip.push('雙跳');
+  let oneHallTwoRoom=true;
+  if(n>=6){
+    for(let i=n-6;i<n;i+=3){
+      if(!(arr[i]!==arr[i+1]&&arr[i+1]===arr[i+2])){oneHallTwoRoom=false;break;}
+    }
+  }else{oneHallTwoRoom=false;}
+  if(oneHallTwoRoom) tip.push('一廳兩房');
+  document.getElementById('roadTypeTip').innerText=tip.length? '目前路型：'+tip.join(' ｜ '):'';
+}
+window.onload = reset;
+</script>
+</body>
+</html>
